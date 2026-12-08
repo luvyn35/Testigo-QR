@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YES24 AI EDU 앱 다운로드</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1d1f24; --sub:#6b7280; --brand:#1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+         background:var(--bg); color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { background:var(--card); width:100%; max-width:420px; border-radius:16px; padding:32px 24px;
+          box-shadow:0 4px 16px rgba(0,0,0,.08); text-align:center; }
+  h1 { font-size:20px; margin:0 0 8px; }
+  p.desc { color:var(--sub); font-size:14px; margin:0 0 24px; line-height:1.5; }
+  .btn { display:block; width:100%; padding:14px; margin:10px 0; border-radius:10px; border:none; text-decoration:none;
+         font-size:16px; font-weight:600; color:#fff; background:var(--brand); cursor:pointer; }
+  .btn.ios { background:#111827; }
+  .btn.aos { background:#16a34a; }
+  .hidden { display:none !important; }
+  .qr-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; margin:12px 0; }
+  .qr-wrap svg, .qr-wrap img { width:200px; height:200px; }
+  .qr-label { font-size:13px; color:var(--sub); }
+  .url-box { font-size:12px; color:var(--sub); word-break:break-all; background:#f3f4f6; border-radius:8px; padding:8px; margin-top:12px; }
+  .divider { border:none; border-top:1px solid #e5e7eb; margin:24px 0; }
+  .msg { font-size:13px; color:var(--sub); margin-top:16px; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1) 스캔 시 보이는 분기 페이지 (QR이 가리키는 주소) ============ -->
+<main id="branch" class="card">
+  <h1>YES24 AI EDU 앱 설치</h1>
+  <p class="desc" id="branchDesc">기기를 확인하고 있습니다...</p>
+
+  <a id="btnIos" class="btn ios hidden" href="https://apps.apple.com/app/id6809308351">App Store에서 받기</a>
+  <a id="btnAos" class="btn aos hidden" href="https://play.google.com/store/apps/details?id=com.yes24.aiedu">Google Play에서 받기</a>
+
+  <div id="pcChoice" class="hidden">
+    <a class="btn ios" href="https://apps.apple.com/app/id6809308351">iOS: App Store</a>
+    <a class="btn aos" href="https://play.google.com/store/apps/details?id=com.yes24.aiedu">Android: Google Play</a>
+  </div>
+</main>
+
+<!-- ============ 2) 운영자용 QR 생성 화면 (주소 뒤에 ?qr 을 붙여 열기) ============ -->
+<main id="qrView" class="card hidden">
+  <h1>앱 다운로드 QR</h1>
+  <p class="desc">아래 QR을 스캔하면 기기에 맞는 스토어로 이동합니다.</p>
+
+  <div class="qr-wrap">
+    <div id="qrMain"></div>
+    <div class="qr-label">통합 QR (iOS / Android 자동 분기)</div>
+    <div class="url-box" id="mainUrl"></div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="qr-wrap">
+    <div id="qrIos"></div>
+    <div class="qr-label">iOS 직접 QR (App Store)</div>
+  </div>
+  <div class="qr-wrap">
+    <div id="qrAos"></div>
+    <div class="qr-label">Android 직접 QR (Google Play)</div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+(function () {
+  var STORE = {
+    ios: "https://apps.apple.com/app/id6809308351",
+    aos: "https://play.google.com/store/apps/details?id=com.yes24.aiedu"
+  };
+
+  // 기기(운영체제) 판별
+  function detectOS() {
+    var ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua)) return "ios";
+    // iPadOS 13+ 는 데스크톱 UA로 보고되므로 터치 지원 여부로 한 번 더 확인
+    if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return "ios";
+    if (/Android/i.test(ua)) return "aos";
+    return "other";
+  }
+
+  function showQr(el, text, size) {
+    if (typeof qrcode !== "function") {
+      el.textContent = "QR 라이브러리를 불러오지 못했습니다.";
+      return;
+    }
+    var qr = qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var isQrView = params.has("qr");
+
+  if (isQrView) {
+    // 운영자 화면: QR이 가리킬 주소는 이 페이지 주소(?qr 제외)
+    var base = window.location.origin + window.location.pathname;
+    document.getElementById("branch").classList.add("hidden");
+    document.getElementById("qrView").classList.remove("hidden");
+    document.getElementById("mainUrl").textContent = base;
+    showQr(document.getElementById("qrMain"), base);
+    showQr(document.getElementById("qrIos"), STORE.ios);
+    showQr(document.getElementById("qrAos"), STORE.aos);
+  } else {
+    // 스캔자 화면: 기기에 맞는 스토어로 분기
+    var os = detectOS();
+    var desc = document.getElementById("branchDesc");
+    if (os === "ios") {
+      desc.textContent = "iPhone / iPad 기기입니다. App Store로 이동합니다.";
+      document.getElementById("btnIos").classList.remove("hidden");
+      location.replace(STORE.ios);
+    } else if (os === "aos") {
+      desc.textContent = "Android 기기입니다. Google Play로 이동합니다.";
+      document.getElementById("btnAos").classList.remove("hidden");
+      location.replace(STORE.aos);
+    } else {
+      desc.textContent = "기기를 선택해 주세요.";
+      document.getElementById("pcChoice").classList.remove("hidden");
+    }
+  }
+})();
+</script>
+</body>
+</html>
